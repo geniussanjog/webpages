@@ -3,6 +3,7 @@ const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const auth = require('../middleware/authMiddleware');
 const db = require('../config/db');
 
 // Register
@@ -72,3 +73,31 @@ router.post('/login', (req, res) => {
 });
 
 module.exports = router;
+
+// @route   GET api/auth/user
+// @desc    Get user data
+// @access  Private
+router.get('/user', auth, async (req, res) => {
+  try {
+    const query = `
+      SELECT 
+        f.*,
+        COUNT(DISTINCT p.id) as publication_count,
+        COUNT(DISTINCT pr.id) as project_count,
+        COUNT(DISTINCT c.id) as conference_count,
+        COUNT(DISTINCT w.id) as workshop_count
+      FROM faculties f
+      LEFT JOIN publications p ON f.id = p.faculty_id
+      LEFT JOIN projects pr ON f.id = pr.faculty_id
+      LEFT JOIN conferences c ON f.id = c.faculty_id
+      LEFT JOIN workshops w ON f.id = w.faculty_id
+      WHERE f.id = ?
+      GROUP BY f.id;
+    `;
+    const [rows] = await db.promise().query(query, [req.user.id]);
+    res.json(rows[0]);
+  } catch (err) {
+    console.error(err.message);
+    res.status(500).send('Server Error');
+  }
+});

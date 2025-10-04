@@ -14,8 +14,10 @@ export default function LoginPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      await login(email, password);
-      router.push('/');
+      const user = await login(email, password);
+      if (user) {
+        router.push('/dashboard');
+      }
     } catch (error) {
       console.error('Login failed', error);
     }
